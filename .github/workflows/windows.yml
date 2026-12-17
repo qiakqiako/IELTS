@@ -1,0 +1,76 @@
+name: Build Writing Desk for Windows
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Optional release tag, e.g. v1.1.0. Leave blank to build and verify only."
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Build portable Windows application
+        shell: pwsh
+        run: |
+          dotnet publish Windows/WritingDesk.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o build/windows
+          if ($LASTEXITCODE -ne 0) { throw "Windows publish failed" }
+          New-Item -ItemType Directory -Force build/distribution | Out-Null
+          Copy-Item build/windows/WritingDesk.exe build/distribution/Writing-Desk-Windows-x64.exe
+      - name: Verify the published Windows executable
+        shell: pwsh
+        run: |
+          $report = Join-Path $env:RUNNER_TEMP "writing-desk-smoke.txt"
+          $process = Start-Process build/distribution/Writing-Desk-Windows-x64.exe -ArgumentList "--smoke-test", ('"' + $report + '"') -PassThru
+          if (!$process.WaitForExit(60000)) {
+            Stop-Process -Id $process.Id -ErrorAction SilentlyContinue
+            throw "Windows smoke test timed out"
+          }
+          if (Test-Path $report) { Get-Content $report }
+          if ($process.ExitCode -ne 0 -or !(Test-Path $report)) { throw "Windows smoke test failed" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Writing-Desk-Windows-x64
+          path: build/distribution/Writing-Desk-Windows-x64.exe
+          if-no-files-found: error
+
+  release:
+    if: inputs.release_tag != '' && github.ref == 'refs/heads/main'
+    needs: windows
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Writing-Desk-Windows-x64
+      - name: Publish both platforms
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Expected a version tag such as v1.1.0"; exit 1; }
+          gh release download v1.0.0 --repo "$GITHUB_REPOSITORY" --pattern Writing-Desk-macOS.dmg
+          echo "90ea6a648acc7142ffdb5cbdb86957df9a2ff80b73b57a860da5fdd45687184b  Writing-Desk-macOS.dmg" | sha256sum -c -
+          cat > release.md <<'NOTES'
+          新增 Windows 11 x64 便携版。下载 Writing-Desk-Windows-x64.exe 后双击运行，应用包含所需的 .NET 运行时。
+
+          Windows 版支持保存题干和图表、单题计时、双题模考、实时词数和交卷回看。题库与答案保存在本机。已在 Windows 构建环境中运行打包后的 EXE 并通过启动和数据检查。Windows EXE 未做 Authenticode 签名。
+
+          同时附上已发布的 macOS 1.0 安装包。
+          NOTES
+          gh release create "$RELEASE_TAG" Writing-Desk-Windows-x64.exe Writing-Desk-macOS.dmg \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Writing Desk $RELEASE_TAG" --notes-file release.md
