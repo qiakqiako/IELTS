@@ -55,7 +55,7 @@ internal static class Program
             var reopened = new DeskStore(folder);
             Assert(reopened.Data.Questions.Count == 2, "Questions did not reopen.");
             using (var copied = File.OpenRead(reopened.PicturePath(pic)))
-                Assert(DeskStore.Decode(copied).PixelWidth == 2, "Saved picture did not decode.");
+                Assert(DeskWindow.Decode(copied).PixelWidth == 2, "Saved picture did not decode.");
             var now = DateTimeOffset.UtcNow;
             var one = reopened.Begin([q1], now);
             Assert(one.Ends - now == TimeSpan.FromMinutes(20), "Task 1 deadline");

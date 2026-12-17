@@ -1,7 +1,6 @@
 using System.IO;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using System.Windows.Media.Imaging;
 
 namespace WritingDesk;
 
@@ -99,17 +98,6 @@ public class DeskStore
     {
         if (!Guid.TryParseExact(picture.Key, "N", out _)) throw new IOException("图片路径无效。");
         return Path.Combine(folder, "Pictures", picture.Key);
-    }
-
-    public static BitmapImage Decode(Stream stream)
-    {
-        var image = new BitmapImage();
-        image.BeginInit();
-        image.CacheOption = BitmapCacheOption.OnLoad;
-        image.StreamSource = stream;
-        image.EndInit();
-        image.Freeze();
-        return image;
     }
 
     public Practice Begin(Question[] questions, DateTimeOffset now)

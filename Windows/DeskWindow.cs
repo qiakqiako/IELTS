@@ -47,6 +47,16 @@ public class DeskWindow : Window
     }
 
     private static Brush Color(string hex) => (Brush)new BrushConverter().ConvertFromString(hex)!;
+    internal static BitmapImage Decode(Stream stream)
+    {
+        var image = new BitmapImage();
+        image.BeginInit();
+        image.CacheOption = BitmapCacheOption.OnLoad;
+        image.StreamSource = stream;
+        image.EndInit();
+        image.Freeze();
+        return image;
+    }
     private static TextBlock Text(string text, double size = 14, Brush? color = null, bool bold = false)
         => new() { Text = text, FontSize = size, Foreground = color ?? Ink,
             FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal, TextWrapping = TextWrapping.Wrap };
@@ -240,7 +250,7 @@ public class DeskWindow : Window
         void AddPicture(string name, byte[] data)
         {
             using var stream = new MemoryStream(data);
-            _ = DeskStore.Decode(stream);
+            _ = Decode(stream);
             var picture = new Picture(Guid.NewGuid().ToString("N"), name);
             pictures.Add(picture);
             images.Add(picture.Key, data);
@@ -378,7 +388,7 @@ public class DeskWindow : Window
             try
             {
                 using var stream = File.OpenRead(store.PicturePath(pic));
-                var bitmap = DeskStore.Decode(stream);
+                var bitmap = Decode(stream);
                 reading.Children.Add(Card(Stack(new Image { Source = bitmap, Stretch = Stretch.Uniform, MaxHeight = 410 },
                     Button("Enlarge image", () => Zoom(pic, bitmap)))));
             }
