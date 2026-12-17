@@ -1,12 +1,13 @@
 # Writing Desk
 
-Writing Desk 是一款 macOS 原生雅思学术类写作练习应用。图标和练习界面采用独立的红、白、炭灰设计。
+Writing Desk 是一款适用于 macOS 和 Windows 的雅思学术类写作练习应用。图标和练习界面采用独立的红、白、炭灰设计。
 
 ## 安装
 
-从 [GitHub Releases](https://github.com/qiakqiako/IELTS/releases/latest) 下载 **Writing-Desk-macOS.dmg**，打开磁盘映像，将 **Writing Desk** 拖到「应用程序」。
+在 [GitHub Releases](https://github.com/qiakqiako/IELTS/releases/latest) 选择系统对应的文件。
 
-应用面向 macOS 13 或更新版本，包含 Apple 芯片和 Intel 两种架构。安装包使用本地代码签名。
+- **macOS** · 下载 **Writing-Desk-macOS.dmg**，打开后将应用拖到「应用程序」。面向 macOS 13 或更新版本，包含 Apple 芯片和 Intel 两种架构，使用本地代码签名。
+- **Windows** · 下载 **Writing-Desk-Windows-x64.exe** 后双击运行。面向 Windows 11 x64，包含所需的 .NET 运行时。
 
 ## 练习
 
@@ -18,8 +19,16 @@ Writing Desk 是一款 macOS 原生雅思学术类写作练习应用。图标和
 
 ## 从源码构建
 
+### macOS
+
 需要 Xcode 或 Command Line Tools，包含 macOS 15 或更新版本的 SDK，以及 Python 3。在仓库根目录运行以下命令。
 
     bash Packaging/build.sh
 
 生成的应用位于 **build/Writing Desk.app**。
+
+### Windows
+
+在带有 .NET 10 SDK 的 Windows 电脑运行以下命令。
+
+    dotnet publish Windows/WritingDesk.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
